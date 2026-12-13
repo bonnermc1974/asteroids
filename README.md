@@ -57,12 +57,12 @@ Tested with Python 3.12.
 |---|---|
 | Thrust | W or Up Arrow |
 | Turn | A / D or Left / Right Arrow |
-| Fire | Space (hold for the laser beam or shield) |
+| Fire | Space (hold for the laser beam) |
 | Choose game (splash screen) | Left / Right: Classic, Alien Mode or Rescue Mode |
 | Start (splash screen) | Enter or click a START button |
 | Back to splash / quit | Esc |
 | Debug overlay | F1 (then `[` and `]` resize the ship) |
-| Debug: test upgrades | With F1 on: 1 split, 2 multi, 3 beam, 7 shield, 4 extra life, 5 green alien, 6 red alien, 8 purple alien |
+| Debug: test upgrades | With F1 on: 1 split, 2 multi, 3 beam, 7 shield, 4 extra life, 5 green alien, 9 yellow alien, 6 red alien, 8 purple alien |
 
 ## Tuning
 

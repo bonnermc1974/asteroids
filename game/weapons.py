@@ -24,9 +24,8 @@ class Weapon:
         self.beam_pause = 0.0
         self.beam_locked = False   # after a hit, Space must be released and pressed again
         self.shield_up = False
-        self.shield_time = 0.0
+        self.shield_time = 0.0     # seconds the shield has left while up
         self.shield_cooldown = 0.0
-        self.shield_tap = 0.0      # auto-hold time left from the last press of Space
 
     @property
     def name(self):
@@ -81,30 +80,23 @@ class Weapon:
 
     # --- shield --------------------------------------------------------------
     def press(self):
-        """Space was pressed: the shield goes up for at least SHIELD_TAP_TIME."""
-        if self.kind == SHIELD and self.shield_cooldown <= 0:
-            self.shield_tap = config.SHIELD_TAP_TIME
+        """Space was pressed. If the shield is ready, it goes up for SHIELD_TIME, whether
+        or not a shot can be fired. Presses while it's up or cooling down change nothing."""
+        if self.kind == SHIELD and not self.shield_up and self.shield_cooldown <= 0:
+            self.shield_up = True
+            self.shield_time = config.SHIELD_TIME
 
-    def update_shield(self, dt, held):
-        """Returns True while the shield is up."""
+    def update_shield(self, dt, held=False):
+        """Returns True while the shield is up. Holding Space does not extend it."""
         if self.kind != SHIELD:
             return False
-        if self.shield_tap > 0:
-            self.shield_tap -= dt
-            held = True
-        if self.shield_cooldown > 0:
-            self.shield_cooldown -= dt
-            return False
-        if held:
-            if not self.shield_up:
-                self.shield_up = True
-                self.shield_time = 0.0
-            self.shield_time += dt
-            if self.shield_time >= config.SHIELD_TIME:
+        if self.shield_up:
+            self.shield_time -= dt
+            if self.shield_time <= 0:
                 self._drop_shield()
             return self.shield_up
-        if self.shield_up:
-            self._drop_shield()
+        if self.shield_cooldown > 0:
+            self.shield_cooldown -= dt
         return False
 
     def _drop_shield(self):
@@ -120,6 +112,6 @@ class Weapon:
             if self.shield_cooldown > 0:
                 return 1 - self.shield_cooldown / config.SHIELD_COOLDOWN, "cooldown"
             if self.shield_up:
-                return 1 - self.shield_time / config.SHIELD_TIME, "active"
+                return self.shield_time / config.SHIELD_TIME, "active"
             return 1.0, "ready"
         return None

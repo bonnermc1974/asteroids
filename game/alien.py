@@ -14,7 +14,8 @@ import config
 from game.geometry import draw_offsets, segment_hits_circle, wrap_position, wrapped_delta
 
 W, H = config.WIDTH, config.HEIGHT
-BODY_COLORS = {"passive": (90, 200, 140), "shooter": (230, 95, 95), "hunter": config.HUNTER_COLOR}
+BODY_COLORS = {"passive": (90, 200, 140), "yellow": (240, 210, 70), "shooter": (230, 95, 95),
+               "hunter": config.HUNTER_COLOR}
 
 
 def draw_saucer(surf, pos, r, body, time):
@@ -68,7 +69,8 @@ def draw_flame(surf, center, thrust, radius):
 
 class Alien:
     """Green (passive) or red (shooter) alien flying in a straight line.
-    Rescue Mode greens have thrusters: they keep their heading but steer around rocks."""
+    A yellow alien is a green with thrusters: it keeps its heading but steers around rocks.
+    It still counts as a green ("passive") for quotas and never shoots."""
 
     def __init__(self, kind, pos, vel, cross_time=0.0, wraps=False):
         self.kind = kind
@@ -81,7 +83,7 @@ class Alien:
         self.wraps = wraps          # Alien Mode: wraps like a rock and stays until destroyed
         self.respawns = wraps       # ...and comes back if a rock destroys it
         self.required = wraps       # ...and must be shot down to finish the round
-        self.thrusters = False      # Rescue Mode greens: see enable_thrusters()
+        self.thrusters = False      # yellow aliens: see enable_thrusters()
         self.cruise = Vector2(vel)
         self.thrust = Vector2()
         self.fire_range = config.ALIEN_MODE_SHOOTER_FIRE
@@ -96,7 +98,11 @@ class Alien:
 
     @property
     def points(self):
-        return config.ALIEN_SCORE[self.kind]
+        return config.ALIEN_SCORE[self.color_key]
+
+    @property
+    def color_key(self):
+        return "yellow" if self.thrusters else self.kind
 
     def enable_thrusters(self):
         self.thrusters = True
@@ -109,16 +115,16 @@ class Alien:
     def _steer(self, dt, rocks):
         """Head back toward the cruise velocity, but swerve around rocks coming close."""
         steer = self.cruise - self.vel
-        avoid = rock_avoidance(self.pos, self.vel, self.radius, rocks, config.RESCUE_GREEN_LOOKAHEAD)
+        avoid = rock_avoidance(self.pos, self.vel, self.radius, rocks, config.YELLOW_LOOKAHEAD)
         if avoid.length_squared() > 0:
-            steer = avoid.normalize() * config.RESCUE_GREEN_MAX_SPEED * 2 + steer * 0.3
+            steer = avoid.normalize() * config.YELLOW_MAX_SPEED * 2 + steer * 0.3
         if steer.length() > 10:
             self.thrust = steer.normalize()
-            self.vel += self.thrust * min(config.RESCUE_GREEN_THRUST, steer.length() * 3) * dt
+            self.vel += self.thrust * min(config.YELLOW_THRUST, steer.length() * 3) * dt
         else:
             self.thrust = Vector2()
-        if self.vel.length_squared() > config.RESCUE_GREEN_MAX_SPEED ** 2:
-            self.vel.scale_to_length(config.RESCUE_GREEN_MAX_SPEED)
+        if self.vel.length_squared() > config.YELLOW_MAX_SPEED ** 2:
+            self.vel.scale_to_length(config.YELLOW_MAX_SPEED)
 
     def update(self, dt, game=None):
         if self.thrusters and game is not None:
@@ -152,7 +158,7 @@ class Alien:
             c = Vector2(self.pos.x + ox, self.pos.y + oy)
             if self.thrusters:
                 draw_flame(surf, c, self.thrust, self.radius)
-            draw_saucer(surf, c, self.radius, BODY_COLORS[self.kind], time)
+            draw_saucer(surf, c, self.radius, BODY_COLORS[self.color_key], time)
 
 
 class Hunter:

@@ -259,8 +259,8 @@ The prototype is playable when:
   - **Burns out:** the beam has **10 seconds** of firing in total (time only counts while it's on). Then the upgrade is gone and the ship is back to the basic gun. No refill, no overheat.
   - A bar in the HUD shows the beam time left.
 - **Shield (battering ram):** works together with the basic gun. Pressing Space fires a normal laser (one at a time in Classic, two in Alien Mode, as usual) and raises a shield bubble around the ship.
-  - Every press raises the shield for at least **0.5 seconds** automatically, no holding needed. Holding Space keeps it up for up to **1.5 seconds**.
-  - When the shield drops, it has a **1-second cooldown**. Presses during the cooldown fire a laser only.
+  - Every press of Space raises the shield for exactly **0.25 seconds**. This happens whether or not a laser can be fired at that moment (for example, when the shots allowed are already on screen). Holding Space or pressing again while the shield is up does not extend it.
+  - When the shield drops, it has a **0.5-second cooldown**. Presses during the cooldown fire a laser only. The first press after the cooldown raises the shield again.
   - While it's up, rocks the ship touches split or break (scoring points as usual) and the ship is unharmed. Aliens touched are destroyed, and alien shots are blocked.
   - Pieces knocked off are pushed just outside the shield and can't be hit by it for 0.25 s, so one touch doesn't grind a rock to dust. Ramming through them again breaks them.
   - If the shield drops while the ship is touching a rock, the ship is destroyed as normal.
@@ -320,7 +320,8 @@ The splash screen offers three game options side by side, each with its own **se
   - The alien beep sound plays only while a purple alien is on screen.
 - **Classic and Alien Mode:**
   - Only one alien that shoots (red or purple) is on screen at a time.
-  - Alien pickup drop chance when shot down: **green 10%, red 50%, purple 100%**.
+  - Alien pickup drop chance when shot down: **green 10%, yellow 25%, red 50%, purple 100%**.
+  - **Yellow aliens:** whenever a green alien would appear, there's a 50% chance it's a yellow instead. A yellow is a green with thrusters. It doesn't target the player and never shoots; it just tries to get across the screen, swerving around rocks it sees coming and then turning back to its heading. That makes it harder to predict and harder to hit, so it's worth **750** (green 500). In Alien Mode a yellow counts as a green toward the kill quota.
   - Purple aliens also appear in Classic from **round 8**.
 - **Option 3 — Rescue Mode:** same ship, controls and physics. The goal is to fly to stranded astronauts and pick them up against the clock, not to destroy rocks.
   - **Astronauts:** round *n* has *n*+1 astronauts at random spots, spread apart and never right next to the ship. They stay where they are, like pickups, and rocks drift over them. The ship picks one up by flying over it. Each has a pulsing beacon ring so it can be found among the rocks.
@@ -329,7 +330,7 @@ The splash screen offers three game options side by side, each with its own **se
   - **Scoring:** **500** per astronaut picked up, plus **25 per whole second left** when the last astronaut of the round is rescued. Rocks and aliens score nothing.
   - **Running out of time** costs a life. The round restarts with a fresh clock, and the astronauts already rescued stay rescued.
   - **Rocks:** round *n* starts a fresh field of *n* XL, *n* L and *n* S rocks. **Each rock takes 3 shots to destroy**, whatever its size. A full-strength rock is light gray, and each hit makes it a shade darker. The third shot destroys it completely, with no smaller pieces. Rocks give no points; shooting them is only for clearing threats out of the way. Touching a rock still destroys the ship.
-  - **Green aliens:** one more every 2 rounds: 1 in rounds 1–2, 2 in rounds 3–4, 3 in rounds 5–6, and so on. They don't target the player. Each keeps a heading across the screen (wrapping like rocks) but has thrusters, and swerves around rocks it sees coming, then turns back to its heading. This makes their paths hard to predict. The avoidance isn't perfect, so in crowded fields some still hit rocks.
+  - **Yellow aliens:** in Rescue Mode every green alien is a yellow. One more every 2 rounds: 1 in rounds 1–2, 2 in rounds 3–4, 3 in rounds 5–6, and so on. They don't target the player. Each keeps a heading across the screen (wrapping like rocks) but has thrusters, and swerves around rocks it sees coming, then turns back to its heading. This makes their paths hard to predict. The avoidance isn't perfect, so in crowded fields some still hit rocks.
   - **Red alien:** from round 4 there is one red alien. It flies straight, wraps, and fires every 3–5 seconds at where the ship is right now, so the player has to keep moving. Its shots pass through rocks and take one shade of strength off each rock they hit. If the player shoots it down it comes back after 5–10 seconds.
   - Aliens can be shot down for no points and no drops. One destroyed by a rock comes back in 2–5 seconds. No purple aliens.
   - **No pickups:** the basic gun only, one shot on screen at a time.

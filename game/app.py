@@ -155,7 +155,7 @@ class App:
         self.time_up = False
 
     def spawn_rescue_alien(self, kind):
-        """Rescue Mode: greens steer around rocks with thrusters; the one red fires at you."""
+        """Rescue Mode: every green is a yellow (thrusters); the one red fires at you."""
         alien = spawn_field_alien(kind, self.world.rocks, self.ship, self.live_aliens())
         if kind == "passive":
             alien.enable_thrusters()
@@ -336,7 +336,7 @@ class App:
             self.count_alien_kill(alien.kind)
         if self.mode.rescue and alien.kind == "shooter":   # the red comes back after a while
             self.rescue_timers.append([random.uniform(*config.RESCUE_RED_RETURN), "shooter"])
-        if self.mode.pickups and random.random() < config.ALIEN_PICKUP_CHANCE[alien.kind]:
+        if self.mode.pickups and random.random() < config.ALIEN_PICKUP_CHANCE[getattr(alien, "color_key", alien.kind)]:
             # Keep the pickup reachable even if the alien was hit right at the edge.
             r = config.PICKUP_RADIUS
             pos = Vector2(min(max(alien.pos.x, r), W - r), min(max(alien.pos.y, r), H - r))
@@ -376,7 +376,10 @@ class App:
             options.append("shooter")
         if options:
             kind = random.choice(options)
-            self.aliens.append(spawn_field_alien(kind, self.world.rocks, self.ship, live))
+            alien = spawn_field_alien(kind, self.world.rocks, self.ship, live)
+            if kind == "passive" and random.random() < config.YELLOW_CHANCE:
+                alien.enable_thrusters()         # a yellow: counts as a green
+            self.aliens.append(alien)
 
     def update_alien_arrivals(self, dt):
         """Alien Mode: count down pending arrivals and keep the two slots filled."""
@@ -552,8 +555,9 @@ class App:
             if self.hunter_timer <= 0:
                 self.spawn_hunter()
 
-    def spawn_passing_alien(self, kind=None):
-        """Classic: one alien crosses the screen on a path that misses the rocks."""
+    def spawn_passing_alien(self, kind=None, yellow=None):
+        """Classic: one alien crosses the screen on a path that misses the rocks.
+        Half of the greens come as yellows, which also swerve around rocks with thrusters."""
         if kind is None:
             shooter_ok = self.round >= config.SHOOTING_ALIEN_FIRST_ROUND and not self.shooter_on_screen()
             kind = "shooter" if shooter_ok and random.random() < 0.5 else "passive"
@@ -561,6 +565,10 @@ class App:
         if alien is None:
             self.alien_timer = 2.0               # no clear path right now; try again soon
         else:
+            if yellow is None:
+                yellow = random.random() < config.YELLOW_CHANCE
+            if kind == "passive" and yellow:
+                alien.enable_thrusters()
             self.aliens.append(alien)
             self.alien_timer = new_alien_delay()
 
@@ -688,14 +696,18 @@ class App:
                      pygame.K_7: SHIELD}
             if key in gifts:
                 self.give(gifts[key])
-            elif key in (pygame.K_5, pygame.K_6):
-                kind = "passive" if key == pygame.K_5 else "shooter"
+            elif key in (pygame.K_5, pygame.K_6, pygame.K_9):
+                kind = "shooter" if key == pygame.K_6 else "passive"
+                yellow = key == pygame.K_9
                 if self.mode.passing_aliens:
-                    self.spawn_passing_alien(kind)
+                    self.spawn_passing_alien(kind, yellow=yellow)
                 elif self.mode.rescue:
                     self.spawn_rescue_alien(kind)
                 else:
-                    self.aliens.append(spawn_field_alien(kind, self.world.rocks, self.ship, self.aliens))
+                    alien = spawn_field_alien(kind, self.world.rocks, self.ship, self.aliens)
+                    if yellow:
+                        alien.enable_thrusters()
+                    self.aliens.append(alien)
             elif key == pygame.K_8:
                 self.spawn_hunter(force=True)
 

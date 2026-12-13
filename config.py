@@ -73,6 +73,7 @@ NAME_MAX_LENGTH = 12
 PICKUP_CHANCE = 0.25           # chance an XL rock drops a pickup when first hit (design: 0.10)
 ALIEN_PICKUP_CHANCE = {        # chance an alien shot down by the player drops a pickup
     "passive": 0.10,           # green
+    "yellow": 0.25,            # yellow (green with thrusters)
     "shooter": 0.50,           # red
     "hunter": 1.00,            # purple
 }
@@ -90,9 +91,8 @@ BEAM_TOTAL_TIME = 10.0         # seconds of beam in total, then the upgrade burn
 BEAM_HIT_PAUSE = 0.25          # after each hit: release and re-press Space, and wait this long
 BEAM_IMMUNE_ANGLE = 4.0        # fresh pieces stay uncut until the ship turns this many degrees
 BEAM_COLOR = (90, 180, 255)
-SHIELD_TIME = 1.5              # longest the shield stays up per press (when held)
-SHIELD_TAP_TIME = 0.5        # each press of Space raises the shield at least this long
-SHIELD_COOLDOWN = 1.0          # after the shield drops (released or timed out)
+SHIELD_TIME = 0.25             # each press of Space raises the shield for exactly this long
+SHIELD_COOLDOWN = 0.5          # after the shield drops, before a press can raise it again
 SHIELD_RADIUS = 0.9            # shield bubble radius, as a fraction of ship length
 SHIELD_PIECE_IMMUNE = 0.25     # pieces knocked off by the shield can't be hit by it this long
 SHIELD_COLOR = (180, 140, 255)
@@ -105,7 +105,11 @@ ALIEN_SPEED = 130              # about twice rock speed
 ALIEN_RADIUS = 18
 ALIEN_SHOTS_PER_PASS = 2
 ALIEN_SHOT_SPEED = 380
-ALIEN_SCORE = {"passive": 500, "shooter": 1000}
+ALIEN_SCORE = {"passive": 500, "yellow": 750, "shooter": 1000}
+YELLOW_CHANCE = 0.5            # Classic and Alien Mode: chance a green alien comes as a yellow
+YELLOW_THRUST = 220            # yellow aliens steer around rocks with thrusters
+YELLOW_MAX_SPEED = 190
+YELLOW_LOOKAHEAD = 0.9         # seconds ahead they watch for rocks (lower = clumsier)
 
 # --- Alien Mode (game option 2) ---------------------------------------------
 ALIEN_MODE_HIGHSCORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -125,13 +129,10 @@ RESCUE_HIGHSCORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                      "highscores_rescue.json")
 RESCUE_BASIC_SHOTS = 1
 RESCUE_ROCKS_PER_ROUND = {"XL": 1, "L": 1, "S": 1}   # round n has n of each
-RESCUE_GREENS_EVERY = 2                # one more green alien every 2 rounds: 1,1,2,2,3,3...
+RESCUE_GREENS_EVERY = 2                # one more yellow alien every 2 rounds: 1,1,2,2,3,3...
 RESCUE_RED_FIRST_ROUND = 4             # one red alien from round 4 (after level 3)
 RESCUE_RED_FIRE = (3.0, 5.0)           # seconds between its shots
 RESCUE_RED_RETURN = (5, 10)            # a red the player shoots down comes back after this
-RESCUE_GREEN_THRUST = 220              # green aliens steer around rocks with thrusters
-RESCUE_GREEN_MAX_SPEED = 190
-RESCUE_GREEN_LOOKAHEAD = 0.9           # seconds ahead they watch for rocks (lower = clumsier)
 RESCUE_ROCK_HITS = 3                   # shots to destroy a rock (no points, no pieces)
 # Rock colours by damage: full strength is lightest, each hit darker. (fill, crater, outline)
 RESCUE_ROCK_SHADES = [((118, 118, 130), (92, 92, 104), (225, 225, 235)),

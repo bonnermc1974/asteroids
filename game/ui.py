@@ -195,7 +195,7 @@ def draw_debug(surf, fonts, fps, ship_length, rock_count):
     lines = [f"DEBUG (F1 to hide)   FPS {fps:.0f}   rocks {rock_count}",
              f"Ship length: {ship_length}px   [ smaller   ] larger",
              "To keep a size, set SHIP_LENGTH in config.py",
-             "1 split  2 multi  3 beam  7 shield  4 extra life   5 green  6 red  8 purple alien",
+             "1 split  2 multi  3 beam  7 shield  4 extra life   5 green  9 yellow  6 red  8 purple alien",
              "(upgrade keys are off in Rescue Mode)"]
     for i, line in enumerate(lines):
         text(surf, fonts.get(18), line, (120, 255, 160), (12, 10 + i * 22), "topleft")
