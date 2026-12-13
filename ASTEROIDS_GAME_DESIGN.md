@@ -2,6 +2,10 @@
 
 Working title: **Space Asteroids** (not final).
 
+## 0. Project purpose and reasons
+
+To demonstrate how the use of AI can quickly regenerate a 1980s classic.   For this project, I did create the initial requirements.    I created this mark down refining the project, describing the game play, the rock shapes, the ship shapes, how all physics should work in general.  I defined most everything in this mark down, with the help of AI to evaulate and find holes, which I then answered.   What I didn't do, was write any code.   AI generated this 100% based on the requirements and design created in this mark down.   I also didn't write the exact words of this mark down.  I wrote prompts, and let the AI engine interept my prompts into this format, that I expected it would be able to read cleanly and genearte code based off of.    I created the classic version, made a few refinements, added upgrades, aliens, enjoyedthe aliens so much, decided to create a version specifically off that.    Future, I want a caputre the flag version that will require pickng up space objects to advance rather than shooting or destroying asteroids.   
+
 ## 1. Game Summary
 
 Create a desktop 2D arcade space game in the space-rock-shooter genre. The game uses simple vector graphics and focuses on responsive, believable momentum-based physics rather than realistic 3D simulation.
