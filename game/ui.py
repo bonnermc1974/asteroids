@@ -85,8 +85,9 @@ def draw_hud(surf, fonts, score, lives, weapon=None):
     pygame.draw.rect(surf, (150, 170, 210), bar, 1)
 
 
-def mode_column_x(index):
-    return W / 2 + (-300 if index == 0 else 300)
+def mode_column_x(index, count=2):
+    spacing = 600 if count <= 2 else 420
+    return W / 2 + (index - (count - 1) / 2) * spacing
 
 
 def draw_alien_quota(surf, fonts, need, time):
@@ -100,15 +101,38 @@ def draw_alien_quota(surf, fonts, need, time):
         x = rect.right + 28
 
 
+def draw_rescue_status(surf, fonts, seconds, astronauts_left, total_time, time):
+    """Rescue Mode, top left: the round clock and the astronauts still waiting."""
+    from game.astronaut import Astronaut
+    secs = max(0, math.ceil(seconds))
+    warn = seconds <= config.RESCUE_TIME_WARNING
+    color = (255, 90, 70) if warn and int(time * 4) % 2 == 0 else TEXT
+    rect = text(surf, fonts.get(34, True), f"{secs // 60}:{secs % 60:02d}", color, (20, 12), "topleft")
+    bar = pygame.Rect(20, rect.bottom + 4, 130, 6)
+    pygame.draw.rect(surf, (40, 50, 80), bar)
+    fill = bar.copy()
+    fill.width = int(bar.width * max(0.0, min(1.0, seconds / max(1, total_time))))
+    pygame.draw.rect(surf, (255, 90, 70) if warn else (120, 230, 255), fill)
+    icon = Astronaut(Vector2(32, bar.bottom + 26))
+    icon.angle, icon.phase = 0, 0
+    icon.draw(surf, 0.4)
+    text(surf, fonts.get(24, True), f"x{astronauts_left}", TEXT, (52, bar.bottom + 26), "midleft")
+
+
+def draw_time_up(surf, fonts):
+    text(surf, fonts.get(64, True), "TIME UP", (255, 120, 90), (W / 2, H / 2 - 120))
+
+
 def draw_splash(surf, fonts, modes, scores, buttons, selected, mouse_pos):
     """Title, then one column per game mode: its high scores and its Start button."""
     dim(surf, 120)
     title = text(surf, fonts.get(80, True), config.TITLE.upper(), TEXT, (W / 2 + 30, 90))
     draw_rocket(surf, Vector2(title.left - 55, 90), 35, 70, thrusting=True)
 
-    row_font = fonts.get(24)
+    row_font = fonts.get(24 if len(modes) <= 2 else 22)
+    half = 180 if len(modes) <= 2 else 160         # half width of a high-score column
     for i, mode in enumerate(modes):
-        cx = mode_column_x(i)
+        cx = mode_column_x(i, len(modes))
         is_selected = i == selected
         text(surf, fonts.get(32, True), mode.title, GOLD if is_selected else DIM, (cx, 175))
         text(surf, fonts.get(18), "HIGH SCORES", DIM, (cx, 205))
@@ -117,9 +141,9 @@ def draw_splash(surf, fonts, modes, scores, buttons, selected, mouse_pos):
             text(surf, row_font, "No high scores yet", DIM, (cx, 260))
         for r, entry in enumerate(entries):
             y = 240 + r * 30
-            text(surf, row_font, f"{r + 1}.", DIM, (cx - 170, y), "midright")
-            text(surf, row_font, entry["name"], TEXT, (cx - 155, y), "midleft")
-            text(surf, row_font, f"{entry['score']:,}", TEXT, (cx + 190, y), "midright")
+            text(surf, row_font, f"{r + 1}.", DIM, (cx - half + 10, y), "midright")
+            text(surf, row_font, entry["name"], TEXT, (cx - half + 22, y), "midleft")
+            text(surf, row_font, f"{entry['score']:,}", TEXT, (cx + half, y), "midright")
 
         button = buttons[i]
         hover = button.collidepoint(mouse_pos)
@@ -140,9 +164,10 @@ def draw_countdown(surf, fonts, timer, round_number, mode_title=""):
     text(surf, fonts.get(140, True), str(number), TEXT, (W / 2, H / 2 - 180))
 
 
-def draw_round_clear(surf, fonts, round_number):
+def draw_round_clear(surf, fonts, round_number, bonus, label=""):
     text(surf, fonts.get(48, True), f"ROUND {round_number} COMPLETE", TEXT, (W / 2, H / 2 - 130))
-    text(surf, fonts.get(36, True), f"+{config.ROUND_BONUS}", GOLD, (W / 2, H / 2 - 80))
+    shown = f"{label}  +{bonus:,}" if label else f"+{bonus:,}"
+    text(surf, fonts.get(36, True), shown, GOLD, (W / 2, H / 2 - 80))
 
 
 def draw_game_over(surf, fonts, score):
@@ -170,6 +195,7 @@ def draw_debug(surf, fonts, fps, ship_length, rock_count):
     lines = [f"DEBUG (F1 to hide)   FPS {fps:.0f}   rocks {rock_count}",
              f"Ship length: {ship_length}px   [ smaller   ] larger",
              "To keep a size, set SHIP_LENGTH in config.py",
-             "1 split  2 multi  3 beam  7 shield  4 extra life   5 green  6 red  8 purple alien"]
+             "1 split  2 multi  3 beam  7 shield  4 extra life   5 green  6 red  8 purple alien",
+             "(upgrade keys are off in Rescue Mode)"]
     for i, line in enumerate(lines):
         text(surf, fonts.get(18), line, (120, 255, 160), (12, 10 + i * 22), "topleft")

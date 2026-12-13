@@ -8,6 +8,7 @@ from pygame.math import Vector2
 import config
 from game import ui
 from game.alien import AlienShot, plan_alien, spawn_field_alien, spawn_hunter
+from game.astronaut import place_astronauts
 from game.geometry import (angle_difference, draw_offsets, ray_circle_entry, ray_to_edge,
                            segment_point_distance, wrap_position, wrapped_delta)
 from game.highscores import HighScores
@@ -65,6 +66,11 @@ class App:
         self.hunter_timer = new_hunter_delay()   # next purple alien
         self.need = {"passive": 0, "shooter": 0} # Alien Mode: kills still needed this round
         self.spawn_timers = []                   # Alien Mode: pending alien arrivals
+        self.astronauts = []                     # Rescue Mode: still waiting for pickup
+        self.level_time = 0.0                    # Rescue Mode: seconds left this round
+        self.time_up = False                     # Rescue Mode: the clock ran out
+        self.round_bonus = 0                     # bonus shown on the round-complete screen
+        self.rescue_timers = []                  # Rescue Mode: [seconds, kind] alien returns
         self.beam = None                         # (start, end) while the beam is on
         self.beam_held = False
         self.shield_on = False
@@ -80,7 +86,7 @@ class App:
         self.start_buttons = []
         for i in range(len(MODES)):
             b = pygame.Rect(0, 0, 240, 60)
-            b.center = (int(ui.mode_column_x(i)), 600)
+            b.center = (int(ui.mode_column_x(i, len(MODES))), 600)
             self.start_buttons.append(b)
         self.go_to_splash()
 
@@ -94,6 +100,7 @@ class App:
         self.world.clear()
         self.particles.clear()
         self.pickups.clear()
+        self.astronauts.clear()
         self.clear_aliens()
         self.beam = None
         self.world.spawn_decorative(6)
@@ -116,6 +123,9 @@ class App:
         self.begin_countdown(invuln=False)
 
     def setup_round(self):
+        if self.mode.rescue:
+            self.setup_rescue_round()
+            return
         self.world.spawn_round(self.mode.rocks_for_round(self.round), self.ship)
         greens, reds = self.mode.kills_for_round(self.round)
         self.need = {"passive": greens, "shooter": reds}
@@ -123,6 +133,35 @@ class App:
         if self.mode.alien_hunt:
             for _ in range(config.ALIEN_MODE_MAX_ON_SCREEN):
                 self.spawn_needed_alien()
+
+    def setup_rescue_round(self):
+        """Rescue Mode: a fresh field each round. Round n has n rocks of each size, n green
+        aliens and n + 1 astronauts, and (1 + astronauts) minutes on the clock."""
+        n = self.round
+        self.ship.reset(CENTER)                  # every Rescue round starts mid-screen, at rest
+        self.world.clear()
+        self.clear_aliens()
+        self.spawn_timers = []
+        self.rescue_timers = []
+        self.world.spawn_mixed({t: c * n for t, c in config.RESCUE_ROCKS_PER_ROUND.items()}, self.ship)
+        for rock in self.world.rocks:
+            rock.shades = config.RESCUE_ROCK_SHADES
+        for _ in range(self.mode.greens_for_round(n)):
+            self.spawn_rescue_alien("passive")
+        if n >= config.RESCUE_RED_FIRST_ROUND:
+            self.spawn_rescue_alien("shooter")
+        self.astronauts = place_astronauts(self.mode.astronauts_for_round(n), self.ship.pos)
+        self.level_time = self.mode.time_for_round(n)
+        self.time_up = False
+
+    def spawn_rescue_alien(self, kind):
+        """Rescue Mode: greens steer around rocks with thrusters; the one red fires at you."""
+        alien = spawn_field_alien(kind, self.world.rocks, self.ship, self.live_aliens())
+        if kind == "passive":
+            alien.enable_thrusters()
+        else:
+            alien.set_fire_range(config.RESCUE_RED_FIRE)
+        self.aliens.append(alien)
 
     def begin_countdown(self, invuln):
         self.state = COUNTDOWN
@@ -148,6 +187,9 @@ class App:
     def after_death(self):
         self.world.lasers.clear()
         self.alien_shots.clear()
+        if self.time_up:                         # out of time: retry with a fresh clock
+            self.time_up = False
+            self.level_time = self.mode.time_for_round(self.round)
         if self.lives > 0:
             self.ship.reset(CENTER)
             self.world.clear_area(CENTER, self.ship.radius)
@@ -192,12 +234,18 @@ class App:
 
     def round_cleared(self):
         """Every rock is destroyed (and, in Alien Mode, enough aliens have been shot down)."""
+        if self.mode.rescue:
+            return not self.astronauts
         if self.world.rocks:
             return False
         return not self.mode.alien_hunt or (self.need["passive"] <= 0 and self.need["shooter"] <= 0)
 
     def round_complete(self):
-        self.score += config.ROUND_BONUS
+        if self.mode.rescue:
+            self.round_bonus = int(self.level_time) * config.RESCUE_TIME_BONUS
+        else:
+            self.round_bonus = config.ROUND_BONUS
+        self.score += self.round_bonus
         self.clear_aliens()
         self.state = ROUND_CLEAR
         self.timer = config.ROUND_CLEAR_TIME
@@ -234,6 +282,17 @@ class App:
                 self.sounds.play("pickup")
         self.pickups = [p for p in self.pickups if p.alive]
 
+    def update_astronauts(self, dt, can_collect):
+        for a in self.astronauts:
+            a.update(dt)
+            if (can_collect and self.ship.alive
+                    and wrapped_delta(self.ship.pos, a.pos).length() < self.ship.radius + a.radius):
+                a.alive = False
+                self.score += config.RESCUE_POINTS
+                self.particles.rescue(a.pos)
+                self.sounds.play("pickup")
+        self.astronauts = [a for a in self.astronauts if a.alive]
+
     # --- destruction ----------------------------------------------------------
     def destroy_rock(self, rock, by_player=True):
         """Split or pulverize a rock. Returns the new pieces."""
@@ -251,13 +310,33 @@ class App:
         self.sounds.play("pop_" + rock.tier)
         return children
 
+    def shoot_rock(self, rock, at):
+        """A laser hit. Most modes split the rock at once; Rescue Mode rocks take several
+        shots, darken with each one, and then crumble away completely for no points."""
+        if self.mode.rock_hits <= 1:
+            self.destroy_rock(rock)
+            return
+        rock.hits_taken += 1
+        if rock.hits_taken < self.mode.rock_hits:
+            self.particles.spark(at)
+            self.particles.rock_hit(at, rock.radius * 0.4, rock.vel)
+            self.sounds.play("pop_S")
+            return
+        rock.alive = False
+        self.particles.rock_hit(rock.pos, rock.radius, rock.vel)
+        self.particles.pulverize(rock.pos, rock.vel)
+        self.sounds.play("pop_" + rock.tier)
+
     def destroy_alien(self, alien):
         """The player shot or rammed an alien."""
         alien.alive = False
-        self.score += alien.points
+        if self.mode.alien_points:
+            self.score += alien.points
         if self.mode.alien_hunt:
             self.count_alien_kill(alien.kind)
-        if random.random() < config.ALIEN_PICKUP_CHANCE[alien.kind]:
+        if self.mode.rescue and alien.kind == "shooter":   # the red comes back after a while
+            self.rescue_timers.append([random.uniform(*config.RESCUE_RED_RETURN), "shooter"])
+        if self.mode.pickups and random.random() < config.ALIEN_PICKUP_CHANCE[alien.kind]:
             # Keep the pickup reachable even if the alien was hit right at the edge.
             r = config.PICKUP_RADIUS
             pos = Vector2(min(max(alien.pos.x, r), W - r), min(max(alien.pos.y, r), H - r))
@@ -321,7 +400,7 @@ class App:
             for rock in self.world.rocks:
                 if rock.alive and laser.hits(rock):
                     laser.alive = False       # a laser stops at the first rock it hits
-                    self.destroy_rock(rock)
+                    self.shoot_rock(rock, laser.pos)
                     break
             if not laser.alive:
                 continue
@@ -423,7 +502,10 @@ class App:
                 if rock.alive and wrapped_delta(alien.pos, rock.pos).length() < alien.radius + rock.collide_radius:
                     alien.alive = False        # touched a rock: no points
                     self.particles.rock_hit(alien.pos, alien.radius, alien.vel)
-                    if alien.respawns:         # Alien Mode: another arrives in 2-5 s
+                    if self.mode.rescue:       # Rescue Mode: the same kind returns in 2-5 s
+                        self.rescue_timers.append(
+                            [random.uniform(*config.ALIEN_MODE_RESPAWN_AFTER_ROCK), alien.kind])
+                    elif alien.respawns:       # Alien Mode: another arrives in 2-5 s
                         self.spawn_timers.append(random.uniform(*config.ALIEN_MODE_RESPAWN_AFTER_ROCK))
                     break
             if alien.alive and alien.shot_due() and self.ship.alive:
@@ -440,7 +522,11 @@ class App:
             # Alien shots split every rock they pass through and keep going (no points).
             for rock in self.world.rocks:
                 if rock.alive and rock not in shot.ignore and shot.hits(rock.pos, rock.collide_radius):
-                    shot.ignore.update(self.destroy_rock(rock, by_player=False))
+                    if self.mode.rock_hits > 1:  # Rescue Mode: one hit of damage, then keep going
+                        shot.ignore.add(rock)
+                        self.shoot_rock(rock, shot.pos)
+                    else:
+                        shot.ignore.update(self.destroy_rock(rock, by_player=False))
         self.alien_shots = [s for s in self.alien_shots if s.alive]
 
     def maybe_spawn_aliens(self, dt):
@@ -451,6 +537,16 @@ class App:
                 self.spawn_passing_alien()
         if self.mode.alien_hunt:
             self.update_alien_arrivals(dt)
+        if self.mode.rescue:                     # aliens due back (hit by a rock, or the red)
+            for entry in self.rescue_timers:
+                entry[0] -= dt
+            due = [e for e in self.rescue_timers if e[0] <= 0]
+            self.rescue_timers = [e for e in self.rescue_timers if e[0] > 0]
+            for _, kind in due:
+                if kind == "shooter" and self.shooter_on_screen():
+                    self.rescue_timers.append([1.0, kind])
+                else:
+                    self.spawn_rescue_alien(kind)
         if self.round >= self.mode.hunter_first_round and not any(a.kind == "hunter" for a in self.aliens):
             self.hunter_timer -= dt
             if self.hunter_timer <= 0:
@@ -502,6 +598,7 @@ class App:
             self.ship.update(dt, keys)
         self.world.update_rocks(dt)
         self.update_pickups(dt, can_collect=ship_active)
+        self.update_astronauts(dt, can_collect=ship_active)
         self.update_aliens(dt, may_spawn=(self.state == PLAYING))
         self.update_lasers(dt)
         held = bool(ship_active and keys[pygame.K_SPACE])
@@ -530,6 +627,12 @@ class App:
                     self.ship.invuln = config.INVULN_TIME
         elif st == PLAYING:
             self.step_world(dt, keys, ship_active=True)
+            if self.mode.rescue and self.state == PLAYING:
+                self.level_time -= dt
+                if self.level_time <= 0 and self.astronauts:
+                    self.level_time = 0
+                    self.time_up = True
+                    self.kill_ship()             # out of time costs a life
             if self.state == PLAYING and self.round_cleared():
                 self.round_complete()
         elif st == DYING:
@@ -580,7 +683,7 @@ class App:
             self.ship.length = max(8, self.ship.length - 2)
         elif key == pygame.K_RIGHTBRACKET:
             self.ship.length = min(120, self.ship.length + 2)
-        elif self.state == PLAYING:
+        elif self.state == PLAYING and not self.mode.rescue:
             gifts = {pygame.K_1: SPLIT, pygame.K_2: MULTI, pygame.K_3: BEAM, pygame.K_4: "life",
                      pygame.K_7: SHIELD}
             if key in gifts:
@@ -589,6 +692,8 @@ class App:
                 kind = "passive" if key == pygame.K_5 else "shooter"
                 if self.mode.passing_aliens:
                     self.spawn_passing_alien(kind)
+                elif self.mode.rescue:
+                    self.spawn_rescue_alien(kind)
                 else:
                     self.aliens.append(spawn_field_alien(kind, self.world.rocks, self.ship, self.aliens))
             elif key == pygame.K_8:
@@ -644,6 +749,8 @@ class App:
         s.blit(self.stars, (0, 0))
         for p in self.pickups:
             p.draw(s, self.time)                 # drawn first: rocks fly over pickups
+        for a in self.astronauts:
+            a.draw(s, self.time)                 # ...and over astronauts
         self.world.draw(s)
         for shot in self.alien_shots:
             shot.draw(s)
@@ -658,6 +765,11 @@ class App:
         self.particles.draw(s)
 
         mode_title = self.mode.title if self.mode is not CLASSIC else ""
+        if self.mode.rescue and self.state in (COUNTDOWN, PLAYING, DYING, ROUND_CLEAR):
+            ui.draw_rescue_status(s, self.fonts, self.level_time, len(self.astronauts),
+                                  self.mode.time_for_round(self.round), self.time)
+        if self.state == DYING and self.time_up:
+            ui.draw_time_up(s, self.fonts)
         if self.state not in (SPLASH, NAME_ENTRY):
             ui.draw_hud(s, self.fonts, self.score, self.lives, self.weapon)
             if self.mode.alien_hunt and self.state != GAME_OVER:
@@ -668,7 +780,8 @@ class App:
         elif self.state == COUNTDOWN:
             ui.draw_countdown(s, self.fonts, self.timer, self.round, mode_title)
         elif self.state == ROUND_CLEAR:
-            ui.draw_round_clear(s, self.fonts, self.round)
+            ui.draw_round_clear(s, self.fonts, self.round, self.round_bonus,
+                                "TIME BONUS" if self.mode.rescue else "")
         elif self.state == GAME_OVER:
             ui.draw_game_over(s, self.fonts, self.score)
         elif self.state == NAME_ENTRY:

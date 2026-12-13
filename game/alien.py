@@ -33,8 +33,42 @@ def draw_saucer(surf, pos, r, body, time):
         pygame.draw.circle(surf, (255, 240, 150) if on else (90, 80, 50), (x, cy + r * 0.15), 2)
 
 
+def rock_avoidance(pos, vel, radius, rocks, lookahead):
+    """Steering away from rocks that will come close within `lookahead` seconds."""
+    avoid = Vector2()
+    for r in rocks:
+        if not r.alive:
+            continue
+        rel = wrapped_delta(pos, r.pos)          # from me to the rock
+        rv = r.vel - vel
+        vv = rv.length_squared()
+        t = 0.0
+        if vv > 1e-6:
+            t = max(0.0, min(lookahead, -rel.dot(rv) / vv))
+        closest = rel + rv * t
+        danger = r.collide_radius + radius + 40
+        d = closest.length()
+        if d >= danger:
+            continue
+        away = -closest if d > 1e-3 else Vector2(-rel.y, rel.x)
+        if away.length_squared() < 1e-6:
+            away = Vector2(1, 0)
+        urgency = (danger - d) / danger * (1.0 + lookahead - t)
+        avoid += away.normalize() * urgency
+    return avoid
+
+
+def draw_flame(surf, center, thrust, radius):
+    """Thruster flame on the side opposite the thrust."""
+    if thrust.length_squared() > 0:
+        base = center - thrust * radius * 1.1
+        tip = base - thrust * random.uniform(6, 14)
+        pygame.draw.line(surf, random.choice(config.FLAME_COLORS), base, tip, 3)
+
+
 class Alien:
-    """Green (passive) or red (shooter) alien flying in a straight line."""
+    """Green (passive) or red (shooter) alien flying in a straight line.
+    Rescue Mode greens have thrusters: they keep their heading but steer around rocks."""
 
     def __init__(self, kind, pos, vel, cross_time=0.0, wraps=False):
         self.kind = kind
@@ -47,11 +81,15 @@ class Alien:
         self.wraps = wraps          # Alien Mode: wraps like a rock and stays until destroyed
         self.respawns = wraps       # ...and comes back if a rock destroys it
         self.required = wraps       # ...and must be shot down to finish the round
+        self.thrusters = False      # Rescue Mode greens: see enable_thrusters()
+        self.cruise = Vector2(vel)
+        self.thrust = Vector2()
+        self.fire_range = config.ALIEN_MODE_SHOOTER_FIRE
         self.fire_times = []
         self.fire_timer = 0.0
         if kind == "shooter":
             if wraps:
-                self.fire_timer = random.uniform(*config.ALIEN_MODE_SHOOTER_FIRE)
+                self.fire_timer = random.uniform(*self.fire_range)
             else:
                 self.fire_times = sorted(random.uniform(0.15, 0.85) * cross_time
                                          for _ in range(config.ALIEN_SHOTS_PER_PASS))
@@ -60,7 +98,31 @@ class Alien:
     def points(self):
         return config.ALIEN_SCORE[self.kind]
 
+    def enable_thrusters(self):
+        self.thrusters = True
+        self.cruise = Vector2(self.vel)
+
+    def set_fire_range(self, fire_range):
+        self.fire_range = fire_range
+        self.fire_timer = random.uniform(*fire_range)
+
+    def _steer(self, dt, rocks):
+        """Head back toward the cruise velocity, but swerve around rocks coming close."""
+        steer = self.cruise - self.vel
+        avoid = rock_avoidance(self.pos, self.vel, self.radius, rocks, config.RESCUE_GREEN_LOOKAHEAD)
+        if avoid.length_squared() > 0:
+            steer = avoid.normalize() * config.RESCUE_GREEN_MAX_SPEED * 2 + steer * 0.3
+        if steer.length() > 10:
+            self.thrust = steer.normalize()
+            self.vel += self.thrust * min(config.RESCUE_GREEN_THRUST, steer.length() * 3) * dt
+        else:
+            self.thrust = Vector2()
+        if self.vel.length_squared() > config.RESCUE_GREEN_MAX_SPEED ** 2:
+            self.vel.scale_to_length(config.RESCUE_GREEN_MAX_SPEED)
+
     def update(self, dt, game=None):
+        if self.thrusters and game is not None:
+            self._steer(dt, game.world.rocks)
         self.pos += self.vel * dt
         self.age += dt
         if self.wraps:
@@ -76,7 +138,7 @@ class Alien:
             return False
         if self.wraps:
             if self.fire_timer <= 0:
-                self.fire_timer = random.uniform(*config.ALIEN_MODE_SHOOTER_FIRE)
+                self.fire_timer = random.uniform(*self.fire_range)
                 return True
             return False
         if self.fire_times and self.age >= self.fire_times[0]:
@@ -87,7 +149,10 @@ class Alien:
     def draw(self, surf, time):
         offsets = draw_offsets(self.pos, self.radius * 1.3) if self.wraps else [(0, 0)]
         for ox, oy in offsets:
-            draw_saucer(surf, (self.pos.x + ox, self.pos.y + oy), self.radius, BODY_COLORS[self.kind], time)
+            c = Vector2(self.pos.x + ox, self.pos.y + oy)
+            if self.thrusters:
+                draw_flame(surf, c, self.thrust, self.radius)
+            draw_saucer(surf, c, self.radius, BODY_COLORS[self.kind], time)
 
 
 class Hunter:
@@ -121,28 +186,7 @@ class Hunter:
         return Vector2(random.uniform(100, W - 100), random.uniform(100, H - 100))
 
     def _avoidance(self, rocks):
-        """Steering away from rocks that will come close within the lookahead time."""
-        avoid = Vector2()
-        for r in rocks:
-            if not r.alive:
-                continue
-            rel = wrapped_delta(self.pos, r.pos)          # from me to the rock
-            rv = r.vel - self.vel
-            vv = rv.length_squared()
-            t = 0.0
-            if vv > 1e-6:
-                t = max(0.0, min(config.HUNTER_LOOKAHEAD, -rel.dot(rv) / vv))
-            closest = rel + rv * t
-            danger = r.collide_radius + self.radius + 40
-            d = closest.length()
-            if d >= danger:
-                continue
-            away = -closest if d > 1e-3 else Vector2(-rel.y, rel.x)
-            if away.length_squared() < 1e-6:
-                away = Vector2(1, 0)
-            urgency = (danger - d) / danger * (1.0 + config.HUNTER_LOOKAHEAD - t)
-            avoid += away.normalize() * urgency
-        return avoid
+        return rock_avoidance(self.pos, self.vel, self.radius, rocks, config.HUNTER_LOOKAHEAD)
 
     def update(self, dt, game):
         ship_pos = game.ship.pos
@@ -181,11 +225,7 @@ class Hunter:
     def draw(self, surf, time):
         for ox, oy in draw_offsets(self.pos, self.radius * 1.3):
             c = Vector2(self.pos.x + ox, self.pos.y + oy)
-            if self.thrust.length_squared() > 0:
-                # Flame on the side opposite the thrust.
-                base = c - self.thrust * self.radius * 1.1
-                tip = base - self.thrust * random.uniform(6, 14)
-                pygame.draw.line(surf, random.choice(config.FLAME_COLORS), base, tip, 3)
+            draw_flame(surf, c, self.thrust, self.radius)
             draw_saucer(surf, c, self.radius, config.HUNTER_COLOR, time)
             pygame.draw.circle(surf, (220, 180, 255), c, self.radius * 1.35, 1)
 

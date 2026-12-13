@@ -120,6 +120,35 @@ ALIEN_MODE_RESPAWN_AFTER_KILL = (5, 10)
 ALIEN_MODE_RESPAWN_AFTER_ROCK = (2, 5)
 ALIEN_MODE_SHOOTER_FIRE = (4.5, 8.0)   # seconds between shots for each red alien
 
+# --- Rescue Mode (game option 3) ---------------------------------------------
+RESCUE_HIGHSCORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "highscores_rescue.json")
+RESCUE_BASIC_SHOTS = 1
+RESCUE_ROCKS_PER_ROUND = {"XL": 1, "L": 1, "S": 1}   # round n has n of each
+RESCUE_GREENS_EVERY = 2                # one more green alien every 2 rounds: 1,1,2,2,3,3...
+RESCUE_RED_FIRST_ROUND = 4             # one red alien from round 4 (after level 3)
+RESCUE_RED_FIRE = (3.0, 5.0)           # seconds between its shots
+RESCUE_RED_RETURN = (5, 10)            # a red the player shoots down comes back after this
+RESCUE_GREEN_THRUST = 220              # green aliens steer around rocks with thrusters
+RESCUE_GREEN_MAX_SPEED = 190
+RESCUE_GREEN_LOOKAHEAD = 0.9           # seconds ahead they watch for rocks (lower = clumsier)
+RESCUE_ROCK_HITS = 3                   # shots to destroy a rock (no points, no pieces)
+# Rock colours by damage: full strength is lightest, each hit darker. (fill, crater, outline)
+RESCUE_ROCK_SHADES = [((118, 118, 130), (92, 92, 104), (225, 225, 235)),
+                      ((80, 80, 92), (60, 60, 70), (165, 165, 178)),
+                      ((46, 46, 54), (32, 32, 38), (110, 110, 122))]
+RESCUE_FIRST_ROUND_ASTRONAUTS = 2      # round n has n + 1 astronauts
+RESCUE_ASTRONAUTS_ADDED_PER_ROUND = 1
+RESCUE_BASE_TIME = 30                  # seconds per round: base + per astronaut
+RESCUE_TIME_PER_ASTRONAUT = 30
+RESCUE_POINTS = 500                    # per astronaut picked up
+RESCUE_TIME_BONUS = 25                 # per whole second left when the round is cleared
+RESCUE_TIME_WARNING = 10               # timer turns red with this many seconds left
+ASTRONAUT_RADIUS = 14                  # pickup reach (added to the ship's radius)
+ASTRONAUT_MIN_SHIP_DISTANCE = 200      # never placed right next to the ship
+ASTRONAUT_SPACING = 140                # astronauts are spread at least this far apart
+ASTRONAUT_EDGE_MARGIN = 40
+
 # --- Purple hunter aliens (Alien Mode) ---------------------------------------
 HUNTER_DELAY = (40, 80)                # random wait between purple aliens
 HUNTER_FIRST_ROUND_CLASSIC = 8         # Classic: purple aliens start after round 7

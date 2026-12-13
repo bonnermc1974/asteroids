@@ -31,6 +31,8 @@ class Asteroid:
         # Set on pieces cut by the beam: the ship angle at the cut (see App.update_beam).
         self.beam_immune_angle = None
         self.shield_immune = 0.0   # seconds the shield can't hit this piece
+        self.hits_taken = 0        # Rescue Mode: rocks take several shots
+        self.shades = None         # Rescue Mode: colours by damage, lightest first
         self.shape = self._make_shape()
         self.craters = self._make_craters()
 
@@ -85,14 +87,20 @@ class Asteroid:
     def draw(self, surf):
         local = [p.rotate(self.angle) for p in self.shape]
         craters = [(off.rotate(self.angle), r) for off, r in self.craters]
+        if self.shades:
+            fill, crater, outline = self.shades[min(self.hits_taken, len(self.shades) - 1)]
+            rim = outline
+        else:
+            fill, crater, outline = config.ROCK_FILL_COLOR, config.ROCK_CRATER_COLOR, config.ROCK_OUTLINE_COLOR
+            rim = (85, 85, 98)
         for ox, oy in draw_offsets(self.pos, self.radius * 1.1):
             cx, cy = self.pos.x + ox, self.pos.y + oy
             pts = [(cx + p.x, cy + p.y) for p in local]
-            pygame.draw.polygon(surf, config.ROCK_FILL_COLOR, pts)
+            pygame.draw.polygon(surf, fill, pts)
             for off, r in craters:
-                pygame.draw.circle(surf, config.ROCK_CRATER_COLOR, (cx + off.x, cy + off.y), r)
-                pygame.draw.circle(surf, (85, 85, 98), (cx + off.x, cy + off.y), r, 1)
-            pygame.draw.polygon(surf, config.ROCK_OUTLINE_COLOR, pts, 2)
+                pygame.draw.circle(surf, crater, (cx + off.x, cy + off.y), r)
+                pygame.draw.circle(surf, rim if not self.shades else fill, (cx + off.x, cy + off.y), r, 1)
+            pygame.draw.polygon(surf, outline, pts, 2)
 
 
 def resolve_rock_collisions(rocks):

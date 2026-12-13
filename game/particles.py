@@ -56,6 +56,14 @@ class ParticleSystem:
         self._emit(pos, 26, (40, 170), (0.3, 0.8), (255, 230, 150), (200, 60, 20), (1.5, 3.5), vel)
         self._emit(pos, 14, (20, 80), (0.4, 0.9), (190, 190, 200), (50, 50, 60), (1.5, 2.5), vel)
 
+    def spark(self, pos):
+        """A laser glancing off a rock that can't be broken."""
+        self._emit(pos, 6, (40, 120), (0.1, 0.25), (220, 255, 255), (80, 140, 200), (1.0, 2.0))
+
+    def rescue(self, pos):
+        """An astronaut beamed aboard."""
+        self._emit(pos, 24, (30, 140), (0.4, 0.9), (200, 245, 255), (60, 140, 255), (1.5, 3.0), drag=2.0)
+
     def ship_explosion(self, pos, vel, length):
         self._emit(pos, 60, (40, 220), (0.5, 1.4), (255, 255, 220), (255, 80, 20), (1.5, 4.0), vel, drag=1.0)
         self._emit(pos, 25, (20, 90), (0.8, 1.6), (255, 180, 80), (120, 30, 10), (2.0, 5.0), vel)

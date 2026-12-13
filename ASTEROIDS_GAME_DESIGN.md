@@ -305,7 +305,7 @@ The prototype is playable when:
 
 ## 15.3 Game Options
 
-The splash screen offers two game options side by side, each with its own **separate top-10 high-score list** and Start button. Left/Right choose, Enter or a click starts.
+The splash screen offers three game options side by side, each with its own **separate top-10 high-score list** and Start button. Left/Right choose, Enter or a click starts.
 
 - **Option 1 — Classic:** the game described in §1–§15.2.
 - **Option 2 — Alien Mode:** same engine, controls, rocks, pickups and scoring, with these differences:
@@ -318,11 +318,22 @@ The splash screen offers two game options side by side, each with its own **sepa
   - The classic occasional passing alien is not used.
   - **Purple aliens (hunters):** random (one every 40–80 s on average), and only when the shooter slot and an on-screen place are free. They have thrusters: they steer to dodge rocks, roam the screen keeping some distance from the player, and fire at the ship every 1.5–2.5 seconds. Worth **2000** points. They don't respawn (they leave when the round ends).
   - The alien beep sound plays only while a purple alien is on screen.
-- **Both options:**
+- **Classic and Alien Mode:**
   - Only one alien that shoots (red or purple) is on screen at a time.
   - Alien pickup drop chance when shot down: **green 10%, red 50%, purple 100%**.
   - Purple aliens also appear in Classic from **round 8**.
-- **Option 3:** to be designed later.
+- **Option 3 — Rescue Mode:** same ship, controls and physics. The goal is to fly to stranded astronauts and pick them up against the clock, not to destroy rocks.
+  - **Astronauts:** round *n* has *n*+1 astronauts at random spots, spread apart and never right next to the ship. They stay where they are, like pickups, and rocks drift over them. The ship picks one up by flying over it. Each has a pulsing beacon ring so it can be found among the rocks.
+  - **Start of each round:** the ship is placed in the middle of the screen, stopped and nose up. The rocks, aliens and astronauts are placed after that, safely away from it. (Classic and Alien Mode keep the ship where it was.)
+  - **Timer:** each round has 30 seconds plus 30 seconds per astronaut (round 1 = 1:30, round 2 = 2:00, round 3 = 2:30). It counts down only during play, not during the countdown or after a death. The clock and the astronauts still waiting are shown at the top left, and the clock flashes red in the last 10 seconds.
+  - **Scoring:** **500** per astronaut picked up, plus **25 per whole second left** when the last astronaut of the round is rescued. Rocks and aliens score nothing.
+  - **Running out of time** costs a life. The round restarts with a fresh clock, and the astronauts already rescued stay rescued.
+  - **Rocks:** round *n* starts a fresh field of *n* XL, *n* L and *n* S rocks. **Each rock takes 3 shots to destroy**, whatever its size. A full-strength rock is light gray, and each hit makes it a shade darker. The third shot destroys it completely, with no smaller pieces. Rocks give no points; shooting them is only for clearing threats out of the way. Touching a rock still destroys the ship.
+  - **Green aliens:** one more every 2 rounds: 1 in rounds 1–2, 2 in rounds 3–4, 3 in rounds 5–6, and so on. They don't target the player. Each keeps a heading across the screen (wrapping like rocks) but has thrusters, and swerves around rocks it sees coming, then turns back to its heading. This makes their paths hard to predict. The avoidance isn't perfect, so in crowded fields some still hit rocks.
+  - **Red alien:** from round 4 there is one red alien. It flies straight, wraps, and fires every 3–5 seconds at where the ship is right now, so the player has to keep moving. Its shots pass through rocks and take one shade of strength off each rock they hit. If the player shoots it down it comes back after 5–10 seconds.
+  - Aliens can be shot down for no points and no drops. One destroyed by a rock comes back in 2–5 seconds. No purple aliens.
+  - **No pickups:** the basic gun only, one shot on screen at a time.
+  - Its own top-10 high-score list (`highscores_rescue.json`).
 
 ## 16. Open Questions
 

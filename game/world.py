@@ -42,7 +42,7 @@ class World:
         return any(wrapped_delta(pos, r.pos).length() < radius + r.radius + margin for r in rocks)
 
     @staticmethod
-    def _edge_spawn():
+    def _edge_spawn(tier="XL"):
         """A spot on the screen edge, heading into the play area."""
         # Because the field wraps, the top/bottom and left/right edges are the same line.
         if random.uniform(0, W + H) < W:
@@ -51,7 +51,7 @@ class World:
             pos = Vector2(0, random.uniform(0, H))
         target = Vector2(random.uniform(W * 0.2, W * 0.8), random.uniform(H * 0.2, H * 0.8))
         direction = wrapped_delta(pos, target).normalize().rotate(random.uniform(-25, 25))
-        return pos, direction * random.uniform(*config.ROCK_SPEED["XL"])
+        return pos, direction * random.uniform(*config.ROCK_SPEED[tier])
 
     @staticmethod
     def _safe_from_ship(pos, vel, radius, ship):
@@ -70,6 +70,18 @@ class World:
                 if self._safe_from_ship(pos, vel, radius, ship) and not self._overlaps_any(pos, radius, self.rocks):
                     break
             self.rocks.append(Asteroid("XL", pos, vel))
+
+    def spawn_mixed(self, counts, ship):
+        """Rescue Mode: rocks of several sizes, e.g. {"XL": 2, "L": 2, "S": 2}, from the edges."""
+        for tier, count in counts.items():
+            radius = config.ROCK_RADIUS[tier]
+            for _ in range(count):
+                for _attempt in range(200):
+                    pos, vel = self._edge_spawn(tier)
+                    if (self._safe_from_ship(pos, vel, radius, ship)
+                            and not self._overlaps_any(pos, radius, self.rocks)):
+                        break
+                self.rocks.append(Asteroid(tier, pos, vel))
 
     def spawn_decorative(self, count):
         """Drifting rocks behind the splash screen."""

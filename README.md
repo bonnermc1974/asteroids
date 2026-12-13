@@ -1,6 +1,6 @@
 # Space Asteroids
 
-A 2D vector-graphics space shooter in Python and Pygame, with two game modes: **Classic** and **Alien Mode**.
+A 2D vector-graphics space shooter in Python and Pygame, with three game modes: **Classic**, **Alien Mode** and **Rescue Mode**.
 
 ![Classic mode: rocks, split shot and a beam pickup](docs/classic.png)
 
@@ -16,9 +16,9 @@ I wrote the requirements. I did not write the code. All of the code was generate
    - The laser beam upgrade was far too strong. Holding it and spinning cleared the screen. It went through several rounds of changes until it was a strong weapon but not an instant win.
    - The shield needed too much precise flying to be useful. It now also fires normal shots.
    - I enjoyed the aliens so much that they became a second game mode, Alien Mode, with its own rules and high scores.
+   - Flying the ship is hard on purpose, so a third mode, Rescue Mode, is built around flying instead of shooting.
 4. **The AI checked its own work.** Before handing each build back to me, the AI ran its own checks without opening a game window: scoring, rounds, drop rates, weapon limits and alien behavior. It also measured things like "how many rocks can the beam cut in 2 seconds of spinning" to check balance changes with numbers.
 
-**Next:** a capture-the-flag mode, where you advance by collecting objects in space instead of destroying rocks.
 
 ## Game modes
 
@@ -27,6 +27,10 @@ I wrote the requirements. I did not write the code. All of the code was generate
 **Alien Mode.** Aliens are there from round 1. To clear a round you must shoot a set number of green and red aliens, as well as clear the rocks. Rare purple hunters use thrusters to dodge rocks and chase you while firing.
 
 ![Alien Mode: shield up, a purple hunter and a green alien](docs/alien_mode.png)
+
+**Rescue Mode.** No points for shooting. Fly around the rocks to pick up astronauts stranded in space before the clock runs out. Rocks take three shots to destroy and darken with each hit, so shooting is only for clearing a path. Each astronaut is worth 500 points, plus 25 points for every second left when you finish the round.
+
+![Rescue Mode: astronauts waiting among the rocks, with the round clock at top left](docs/rescue_mode.png)
 
 ### Upgrades
 
@@ -54,7 +58,7 @@ Tested with Python 3.12.
 | Thrust | W or Up Arrow |
 | Turn | A / D or Left / Right Arrow |
 | Fire | Space (hold for the laser beam or shield) |
-| Choose game (splash screen) | Left / Right: Classic or Alien Mode |
+| Choose game (splash screen) | Left / Right: Classic, Alien Mode or Rescue Mode |
 | Start (splash screen) | Enter or click a START button |
 | Back to splash / quit | Esc |
 | Debug overlay | F1 (then `[` and `]` resize the ship) |
@@ -62,7 +66,7 @@ Tested with Python 3.12.
 
 ## Tuning
 
-Every speed, size, timing, drop rate and score is in [config.py](config.py). High scores are saved locally in `highscores.json` (Classic) and `highscores_alien.json` (Alien Mode).
+Every speed, size, timing, drop rate and score is in [config.py](config.py). High scores are saved locally in `highscores.json` (Classic), `highscores_alien.json` (Alien Mode) and `highscores_rescue.json` (Rescue Mode).
 
 ## Built with
 
