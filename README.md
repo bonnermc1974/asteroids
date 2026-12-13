@@ -12,11 +12,11 @@ I wrote the requirements. I did not write the code. All of the code was generate
 
 1. **Requirements first.** I described the gameplay, the ship and rock shapes, how the physics should work, scoring, and the game flow.
 2. **AI review of the requirements.** The AI read my design, found gaps and contradictions, and asked questions. I answered them, and the AI rewrote the design to include my answers. I wrote prompts, not the final wording. The AI turned them into a structured document it could build from cleanly: [ASTEROIDS_GAME_DESIGN.md](ASTEROIDS_GAME_DESIGN.md).
-3. **Build, play, refine.** After each build I played the game and sent feedback, and the AI changed the design and the code. Some examples:
+3. **Build, play-test, refine.** I tested each build myself the old-fashioned way: I played it, decided what I liked and what I didn't, and told the AI what to change. The AI then updated the design and the code. Some examples:
    - The laser beam upgrade was far too strong. Holding it and spinning cleared the screen. It went through several rounds of changes until it was a strong weapon but not an instant win.
    - The shield needed too much precise flying to be useful. It now also fires normal shots.
    - I enjoyed the aliens so much that they became a second game mode, Alien Mode, with its own rules and high scores.
-4. **Automated testing.** The AI tested each change without opening a game window: scoring, rounds, drop rates, weapon limits and alien behavior. It also measured things like "how many rocks can the beam cut in 2 seconds of spinning" to check the balance changes with numbers.
+4. **The AI checked its own work.** Before handing each build back to me, the AI ran its own checks without opening a game window: scoring, rounds, drop rates, weapon limits and alien behavior. It also measured things like "how many rocks can the beam cut in 2 seconds of spinning" to check balance changes with numbers.
 
 **Next:** a capture-the-flag mode, where you advance by collecting objects in space instead of destroying rocks.
 
